@@ -1,0 +1,458 @@
+{
+  "Cleartext_Submission_of_Sensitive_Information": {
+    "title": "Cleartext Submission of Sensitive Information",
+    "risk_description": "Sensitive personal information (phone numbers) is being sent in cleartext. If the transport channel is not protected by TLS, an attacker on the network can intercept and read the data in transit.",
+    "impact": [
+      "Exposure of PII (phone numbers) enabling privacy breaches.",
+      "Financial fraud, account compromise or identity theft if combined with other data.",
+      "Regulatory non-compliance (GDPR, PCI) and potential fines or legal liability.",
+      "Reputational damage and erosion of user trust.",
+      "Ability for attackers to pivot to other systems if credentials or tokens are exposed."
+    ],
+    "recommendations": [
+      "Enforce HTTPS/TLS for all external API calls — ensure URIs use https:// and the REST client rejects plaintext endpoints.",
+      "Validate server certificates and configure TLS securely (no weak ciphers, consider cert pinning where appropriate).",
+      "Avoid sending unnecessary PII; minimize and mask sensitive values when possible.",
+      "Add transport-level integration tests in CI to detect any non-TLS endpoints.",
+      "Log and monitor misconfigured or non-TLS traffic; alert on plaintext transport.",
+      "Sanitize/validate inputs and avoid logging sensitive data."
+    ],
+    "cwe": "CWE-319 — Cleartext Transmission of Sensitive Information"
+  }
+  ,
+  "Privacy_Violation": {
+    "title": "Privacy Violation",
+    "risk_description": "Personal or sensitive user data is being exposed or handled in a way that may violate privacy expectations or legal requirements.",
+    "impact": [
+      "Exposure of users' personal data leading to privacy breaches.",
+      "Regulatory fines and legal actions for non-compliance.",
+      "Loss of customer trust and reputational damage."
+    ],
+    "recommendations": [
+      "Identify and minimize storage and transmission of PII.",
+      "Apply data masking, anonymization and role-based access controls.",
+      "Review data retention policies and remove unnecessary sensitive fields."
+    ],
+    "cwe": "CWE-200 — Exposure of Sensitive Information"
+  },
+  "Unsafe_Object_Binding": {
+    "title": "Unsafe Object Binding / Deserialization",
+    "risk_description": "The application binds or deserializes external input into internal objects without proper validation, which can lead to unsafe behavior or code execution.",
+    "impact": [
+      "Remote code execution or arbitrary object injection.",
+      "Privilege escalation and control over application state.",
+      "Data corruption or disclosure depending on deserialized payload."
+    ],
+    "recommendations": [
+      "Avoid deserializing untrusted input; use allow-lists and safe serializers.",
+      "Validate and sanitize object fields before binding.",
+      "Apply secure configurations and use library updates that mitigate insecure deserialization."
+    ],
+    "cwe": "CWE-502 — Deserialization of Untrusted Data"
+  },
+  "Use_of_Broken_or_Risky_Cryptographic_Algorithm": {
+    "title": "Use of Broken or Risky Cryptographic Algorithm",
+    "risk_description": "The application uses outdated, weak or risky cryptographic algorithms which can be broken or allow attackers to recover sensitive data.",
+    "impact": [
+      "Data encrypted with weak algorithms can be decrypted by attackers.",
+      "Compromise of confidentiality and integrity of sensitive information.",
+      "Regulatory and compliance violations for weak crypto usage."
+    ],
+    "recommendations": [
+      "Replace weak algorithms with modern, approved primitives (e.g., AES-GCM, RSA-OAEP, PBKDF2/Argon2 for PBKs).",
+      "Use vetted cryptographic libraries and maintain secure parameter sets.",
+      "Rotate keys and review crypto usage with security experts."
+    ],
+    "cwe": "CWE-327 — Use of a Broken or Risky Cryptographic Algorithm"
+  },
+  "Reversible_One_Way_Hash": {
+    "title": "Reversible or Weak Hash / One-way Hash Issues",
+    "risk_description": "A hashing algorithm or password handling approach allows hashed values to be reversed or cracked easily, leading to credential exposure.",
+    "impact": [
+      "Password or secret compromise if weak hashes are used.",
+      "Account takeover and lateral movement in systems.",
+      "Failed compliance with password storage best practices."
+    ],
+    "recommendations": [
+      "Use modern password hashing functions (Argon2, bcrypt, scrypt) with proper salts and parameters.",
+      "Avoid reversible or custom hash constructions for sensitive data.",
+      "Enforce secure password policies and credential rotation."
+    ],
+    "cwe": "CWE-328 — Reversible One-Way Hash"
+  },
+  "Open_Redirect": {
+    "title": "Open Redirect",
+    "risk_description": "An endpoint redirects users to external URLs without validating the target, allowing attackers to craft phishing links that appear to originate from your site.",
+    "impact": [
+      "Phishing and social engineering attacks using trusted-looking links.",
+      "Potential credential theft or distribution of malicious content.",
+      "Reputation damage through misuse of legitimate domain."
+    ],
+    "recommendations": [
+      "Validate redirect targets against an allow-list of approved domains.",
+      "Disallow untrusted URLs or use intermediate pages that warn the user.",
+      "Use relative paths where possible and avoid reflecting external URLs directly."
+    ],
+    "cwe": "CWE-601 — URL Redirection to Untrusted Site ('Open Redirect')"
+  },
+  "Use_Of_Hardcoded_Password": {
+    "title": "Hardcoded Password",
+    "risk_description": "Credentials are hardcoded in source, configuration or resources making them easy to discover and reuse if the code is leaked or the repository is accessed.",
+    "impact": [
+      "Credential leakage leading to unauthorized access.",
+      "Privilege escalation when credentials are reused across environments.",
+      "Difficulty rotating or revoking secrets embedded in code."
+    ],
+    "recommendations": [
+      "Remove hardcoded credentials and use a secret management system or environment variables.",
+      "Rotate compromised secrets and review code for leaked credentials.",
+      "Apply least privilege to accounts and avoid reuse of credentials across systems."
+    ],
+    "cwe": "CWE-259 — Use of Hard-coded Password"
+  },
+  "Uncontrolled_Memory_Allocation": {
+    "title": "Uncontrolled Memory Allocation",
+    "risk_description": "User-supplied input is used to size or allocate memory without limits, potentially allowing resource exhaustion or denial of service.",
+    "impact": [
+      "Denial of service due to memory exhaustion.",
+      "Application instability or crashes causing availability issues.",
+      "Potential for further memory-related exploitation depending on language/runtime."
+    ],
+    "recommendations": [
+      "Validate and enforce sensible limits on allocation sizes from user input.",
+      "Apply quotas and backpressure for resource-intensive operations.",
+      "Use safe parsing and allocation patterns and monitor memory usage in production."
+    ],
+    "cwe": "CWE-789 — Uncontrolled Memory Allocation"
+  },
+  "HttpOnly_Cookie_Flag_Not_Set": {
+    "title": "HttpOnly Cookie Flag Not Set",
+    "risk_description": "A session cookie is missing the HttpOnly flag, allowing client-side scripts to read it (e.g., via XSS) and exfiltrate session information.",
+    "impact": [
+      "Session hijacking if an attacker can read cookies via XSS or script injection.",
+      "Loss of account session confidentiality and integrity.",
+      "Potential for broader compromise if session tokens provide elevated access."
+    ],
+    "recommendations": [
+      "Set HttpOnly and Secure flags for sensitive cookies.",
+      "Harden cookie scope (path, domain, SameSite) and avoid exposing them to client-side JS.",
+      "Fix XSS issues to reduce attack vector surface for cookie theft."
+    ],
+    "cwe": "CWE-1004 — Missing HttpOnly Cookie Flag (informational)"
+  },
+  "DB_Control_of_System_or_Config_Setting": {
+    "title": "Database Control of System/Configuration Setting",
+    "risk_description": "Database inputs or queries are able to modify system or configuration settings, potentially allowing an attacker to change application behavior or escalate privileges.",
+    "impact": [
+      "Unauthorized changes to configuration that weaken security or cause outages.",
+      "Privilege escalation by manipulating system settings or privileges.",
+      "Data integrity and availability risks if settings are altered maliciously."
+    ],
+    "recommendations": [
+      "Restrict DB-driven configuration changes to trusted and authenticated administrators.",
+      "Validate and audit any configuration changes made via database-driven paths.",
+      "Separate configuration management from user data inputs and apply role-based controls."
+    ],
+    "cwe": "CWE-16 — Configuration"
+  },
+  "Unchecked_Input_for_Loop_Condition": {
+    "title": "Unchecked Input for Loop Condition",
+    "risk_description": "Loop conditions rely on untrusted or unchecked input, which may allow excessive computation, infinite loops, or DoS situations.",
+    "impact": [
+      "Denial of service or resource exhaustion if loop runs with unbounded iterations.",
+      "High CPU usage and application freeze/slowdowns.",
+      "Potential logic errors that could lead to incorrect behavior or security gaps."
+    ],
+    "recommendations": [
+      "Validate and bound loop iteration counts from external input.",
+      "Set safe-guards and apply timeouts for long-running loops.",
+      "Add input validation and defensive programming to avoid unbounded loops."
+    ],
+    "cwe": "CWE-674 — Uncontrolled Recursion / Loop"
+  },
+  "ReDoS_From_Regex_Injection": {
+    "title": "ReDoS (Regular Expression Denial of Service)",
+    "risk_description": "A regular expression used in the application can be forced into a worst-case backtracking scenario using crafted input, leading to excessive CPU consumption.",
+    "impact": [
+      "Denial of service via expensive regex evaluation causing high CPU usage.",
+      "Poor response times and potential service outages.",
+      "Possible cascading failures under load."
+    ],
+    "recommendations": [
+      "Avoid vulnerable regex constructs; prefer linear-time regex engines or safe patterns.",
+      "Add input length checks and timeouts for regex processing.",
+      "Consider using compiled regex or library functions that mitigate ReDoS."
+    ],
+    "cwe": "CWE-400 — Uncontrolled Resource Consumption (ReDoS)"
+  },
+  "Excessive_Data_Exposure": {
+    "title": "Excessive Data Exposure",
+    "risk_description": "The application exposes more data than necessary to callers, potentially leaking sensitive fields in APIs or responses.",
+    "impact": [
+      "Sensitive data disclosure to unauthorized parties.",
+      "Privacy violations and regulatory exposure.",
+      "Increased attack surface if unnecessary fields are visible."
+    ],
+    "recommendations": [
+      "Adopt explicit output models and only return fields necessary for the use case.",
+      "Remove sensitive fields from responses, and apply filtering/transformations server-side.",
+      "Review APIs and endpoints for oversharing and fix contracts accordingly."
+    ],
+    "cwe": "CWE-200 — Exposure of Sensitive Information"
+  },
+  "Dangerous_File_Size_Upload": {
+    "title": "Dangerous File Size / Unrestricted Upload",
+    "risk_description": "User-controlled uploads allow extremely large file sizes or dangerous content types, risking storage exhaustion or processing of malicious files.",
+    "impact": [
+      "Storage exhaustion and denial of service due to huge file uploads.",
+      "Processing of malformed or dangerous files leading to execution or corruption.",
+      "Infrastructure cost and performance degradation."
+    ],
+    "recommendations": [
+      "Enforce maximum file size limits and validate content types.",
+      "Scan and sanitize uploaded files, and store them in isolated storage.",
+      "Apply quotas and rate-limiting to prevent abuse."
+    ],
+    "cwe": "CWE-434 — Unrestricted Upload of File with Dangerous Type"
+  }
+  ,
+  "Creation_of_Temp_File_With_Insecure_Permissions": {
+    "title": "Creation of Temporary File with Insecure Permissions",
+    "risk_description": "Temporary files are created with permissive filesystem permissions that can be accessed or modified by other users or processes, exposing sensitive data or allowing tampering.",
+    "impact": [
+      "Sensitive data leakage through world-readable temp files.",
+      "Tampering of temporary data by unprivileged processes leading to escalation or corrupted results."
+    ],
+    "recommendations": [
+      "Create temp files using secure APIs that set restrictive permissions (e.g., 0600).",
+      "Use OS-secure temporary directories and avoid predictable filenames.",
+      "Clean up temporary files securely after use and avoid storing secrets in cleartext in temp storage."
+    ],
+    "cwe": "CWE-377 — Insecure Temporary File"
+  },
+  "Creation_of_Temp_File_in_Dir_with_Incorrect_Permissions": {
+    "title": "Creation of Temp File in Directory with Incorrect Permissions",
+    "risk_description": "The application writes temporary files into a directory that allows other users/processes to read or modify them, increasing risk of data exposure or race conditions.",
+    "impact": [
+      "Confidential or sensitive data exposure via shared temp directories.",
+      "Potential for TOCTOU attacks when other users can replace or alter files in the temp directory."
+    ],
+    "recommendations": [
+      "Use secure, application-specific temporary directories with restricted permissions.",
+      "Avoid relying on world-writable temporary directories and validate file ownership and permissions before use."
+    ],
+    "cwe": "CWE-377 — Insecure Temporary File"
+  },
+  "Heap_Inspection": {
+    "title": "Heap Inspection / Sensitive Data in Memory",
+    "risk_description": "Sensitive data (credentials, keys, PII) is left in memory in a way that could be exposed via heap inspection or memory dumps.",
+    "impact": [
+      "Extraction of secrets from process memory leading to credential compromise.",
+      "Increased attack surface during incident response or system crashes where memory dumps are created."
+    ],
+    "recommendations": [
+      "Avoid keeping secrets in memory longer than necessary; zero-out buffers when finished.",
+      "Use secure string libraries and process protections to reduce memory exposure risk.",
+      "Limit the creation of full heap dumps and protect debug artifacts with permissions."
+    ],
+    "cwe": "CWE-200 — Exposure of Sensitive Information"
+  },
+  "Improper_Exception_Handling": {
+    "title": "Improper Exception Handling",
+    "risk_description": "Exceptions leak sensitive implementation details or are handled in ways that hide failures and allow insecure states to continue.",
+    "impact": [
+      "Information disclosure through stack traces or error messages.",
+      "Application may continue in an insecure state or swallow critical failures."
+    ],
+    "recommendations": [
+      "Avoid leaking stack traces or internal data to end users; log safely and show generic user messages.",
+      "Handle exceptions explicitly and fail securely where appropriate.",
+      "Include monitoring and alerts for unexpected exceptions to trigger investigation."
+    ],
+    "cwe": "CWE-209 — Information Exposure Through an Error Message"
+  },
+  "Improper_Resource_Shutdown_or_Release": {
+    "title": "Improper Resource Shutdown or Release",
+    "risk_description": "Resources (files, DB connections, streams) may not be closed or released properly, leading to resource leaks, inconsistent state, or availability problems.",
+    "impact": [
+      "Resource exhaustion (file handles, connections) affecting availability.",
+      "Potential data inconsistency if resources are not properly finalized."
+    ],
+    "recommendations": [
+      "Ensure resources are closed or released in finally/try-with-resources blocks.",
+      "Use pooling with health-checks and proper lifecycle management for long-lived resources."
+    ],
+    "cwe": "CWE-404 — Improper Resource Shutdown or Release"
+  },
+  "Improper_Transaction_Handling": {
+    "title": "Improper Transaction Handling",
+    "risk_description": "Transactions are not used correctly or are left in an inconsistent state which could lead to data corruption, inconsistent reads, or security gaps.",
+    "impact": [
+      "Data integrity issues or partially-committed changes that expose inconsistent states.",
+      "Potential for business logic failures that can be exploited."
+    ],
+    "recommendations": [
+      "Use proper transactional boundaries and rollback on failure.",
+      "Avoid sharing transactions across security boundaries and validate error handling for transaction rollback."
+    ],
+    "cwe": "CWE-1169 — Improper Transaction Handling"
+  },
+  "Incorrect_Permission_Assignment_For_File_System_Resources": {
+    "title": "Incorrect Permission Assignment for File System Resources",
+    "risk_description": "Files or directories have permissions that are too permissive, allowing unauthorized read/write access.",
+    "impact": [
+      "Unauthorized access or modification of files leading to data leakage or tampering.",
+      "Privilege escalation if sensitive files are writable by unprivileged users."
+    ],
+    "recommendations": [
+      "Enforce the principle of least privilege for filesystem resources.",
+      "Set tight file permissions on sensitive files (owner-only read/write where possible).",
+      "Audit file permission changes in CI or deployment steps."
+    ],
+    "cwe": "CWE-276 — Incorrect Default Permissions"
+  },
+  "Information_Exposure_Through_an_Error_Message": {
+    "title": "Information Exposure Through an Error Message",
+    "risk_description": "Error messages or logs expose internal information that could help attackers (stack traces, internal paths, config values).",
+    "impact": [
+      "Leaking internal structure or secrets which can be used for targeted attacks.",
+      "Disclosure of sensitive configuration or implementation details."
+    ],
+    "recommendations": [
+      "Log detailed errors internally but present generic error messages to external users.",
+      "Ensure sensitive fields are not included in logs or error responses."
+    ],
+    "cwe": "CWE-200 — Exposure of Sensitive Information"
+  },
+  "JWT_Lack_Of_Expiration_Time": {
+    "title": "JWT Tokens Missing Expiration Time",
+    "risk_description": "JSON Web Tokens (JWT) are issued without an expiration (exp) claim or have excessively long expirations, increasing risk if tokens are leaked.",
+    "impact": [
+      "Long-lived tokens can be used by attackers for extended periods if compromised.",
+      "Difficulty revoking compromised tokens without central token revocation."
+    ],
+    "recommendations": [
+      "Always include 'exp' claims and choose reasonable TTL values for tokens.",
+      "Implement token rotation and revocation strategies (short-living tokens + refresh tokens)."
+    ],
+    "cwe": "CWE-347 — Improper Verification of Cryptographic Signature"
+  },
+  "Log_Forging": {
+    "title": "Log Forging / Injection",
+    "risk_description": "User-controlled input is written to logs without sanitization, enabling an attacker to inject fake log entries or manipulate logging output.",
+    "impact": [
+      "Confusion in incident investigations and audit trails via forged log entries.",
+      "Potential to hide malicious activity or confuse operators."
+    ],
+    "recommendations": [
+      "Sanitize and/or encode untrusted input before writing to logs.",
+      "Use structured logging fields rather than concatenating user input into messages.",
+      "Treat logs as security-critical artifacts and validate log integrity where feasible."
+    ],
+    "cwe": "CWE-117 — Improper Output Neutralization for Logs"
+  },
+  "Portability_Flaw_Locale_Dependent_Comparison": {
+    "title": "Portability Flaw: Locale-Dependent Comparison",
+    "risk_description": "String or behavior differs across locales leading to inconsistent processing or logic errors when running in different locale settings.",
+    "impact": [
+      "Inconsistent logic or security checks in different locale environments.",
+      "Potential logic bypasses if comparisons behave differently under certain locales."
+    ],
+    "recommendations": [
+      "Use locale-insensitive comparisons for security-sensitive logic (use locale-neutral collations).",
+      "Normalize strings consistently before comparisons and consider culture-invariant approaches."
+    ],
+    "cwe": "CWE-693 — Protection Mechanism Failure"
+  },
+  "Private_Array_Returned_From_A_Public_Method": {
+    "title": "Private Array Returned From a Public Method",
+    "risk_description": "Returning references to internal mutable arrays from public methods exposes internal state which may be corrupted by callers.",
+    "impact": [
+      "Loss of encapsulation, leading to data corruption or unpredictable behavior.",
+      "Potential for sensitive in-memory data to be modified unexpectedly."
+    ],
+    "recommendations": [
+      "Return defensive copies of internal arrays or use immutable collections.",
+      "Avoid exposing internal mutable objects directly through public APIs."
+    ],
+    "cwe": "CWE-704 — Incorrect Type Conversion or Cast"
+  },
+  "Public_Data_Assigned_to_Private_Array": {
+    "title": "Public Data Assigned to Private Array",
+    "risk_description": "Assigning externally-supplied mutable arrays directly into private fields can allow callers to retain references and change internal state.",
+    "impact": [
+      "Internal state corruption by untrusted callers.",
+      "Unexpected behavior and security logic bypasses due to mutated state."
+    ],
+    "recommendations": [
+      "Copy external arrays when assigning to internal state and validate content.",
+      "Prefer immutable collections or defensive copies for sensitive fields."
+    ],
+    "cwe": "CWE-703 — Improper Check or Handling of Exceptional Conditions"
+  },
+  "Race_Condition_Format_Flaw": {
+    "title": "Race Condition / Format Flaw",
+    "risk_description": "Concurrent operations or assumptions about ordering and formatting can lead to race conditions or inconsistencies." ,
+    "impact": [
+      "Incorrect behavior when multiple threads/processes act concurrently.",
+      "Data corruption or integrity issues under load."
+    ],
+    "recommendations": [
+      "Apply proper synchronization and use thread-safe data structures where necessary.",
+      "Avoid relying on transient file system states and introduce atomic operations where possible."
+    ],
+    "cwe": "CWE-362 — Concurrent Execution using Shared Resource with Improper Synchronization"
+  },
+  "Serializable_Class_Containing_Sensitive_Data": {
+    "title": "Serializable Class Containing Sensitive Data",
+    "risk_description": "Serializable objects include sensitive data which could be persisted or transmitted inadvertently, exposing secrets.",
+    "impact": [
+      "Secrets persisted in serialized state that could be read by attackers.",
+      "Sensitive data leakage if serialized objects are logged or stored insecurely."
+    ],
+    "recommendations": [
+      "Avoid serializing sensitive fields or mark them transient so they are not serialized.",
+      "Use secure serialization libraries and consider encryption of serialized payloads."
+    ],
+    "cwe": "CWE-312 — Cleartext Storage of Sensitive Information"
+  },
+  "Spring_Missing_Content_Security_Policy": {
+    "title": "Missing Content Security Policy (CSP) in Spring",
+    "risk_description": "Security headers like Content-Security-Policy are not present; this increases the risk of XSS and content injection attacks.",
+    "impact": [
+      "Increased risk of DOM-based XSS or content injection.",
+      "Browser-based attack vectors may not be mitigated without CSP."
+    ],
+    "recommendations": [
+      "Add a restrictive Content-Security-Policy header for web responses.",
+      "Enable other recommended security headers and audit web endpoints for CSP compatibility."
+    ],
+    "cwe": "CWE-1021 — Missing Security-Related HTTP Headers"
+  },
+  "Stored_Log_Forging": {
+    "title": "Stored Log Forging",
+    "risk_description": "Unsanitized input is persisted and later logged, enabling persistent forged log entries or injection into audit trails.",
+    "impact": [
+      "Persistent false log entries impacting investigations.",
+      "Potential to hide attacker activity or confuse log analysis tools."
+    ],
+    "recommendations": [
+      "Sanitize inputs both at storage and logging time, and use structured log fields.",
+      "Monitor logs for anomalies and create alerts for suspicious patterns."
+    ],
+    "cwe": "CWE-117 — Improper Output Neutralization for Logs"
+  },
+  "TruffleHog_HighEntropy_Strings": {
+    "title": "High Entropy Strings / Potential Secrets (TruffleHog)",
+    "risk_description": "Strings or files contain high-entropy patterns that may indicate embedded secrets or credentials found by detection heuristics.",
+    "impact": [
+      "Secrets accidentally committed into repositories or bundled into artifacts.",
+      "Credential compromise if exposed and re-used across environments."
+    ],
+    "recommendations": [
+      "Check and rotate any discovered secrets; remove them from source control and use secure secret stores.",
+      "Add pre-commit checks and secret scanning in CI to avoid future accidental commits."
+    ],
+    "cwe": "CWE-200 — Exposure of Sensitive Information"
+  }
+}
