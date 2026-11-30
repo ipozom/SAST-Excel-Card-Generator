@@ -9,5 +9,6 @@ sast_*.csv
 .env.*
 !.env.example
 *.xlsx
+*.pdf
 __pycache__/
 *.pyc

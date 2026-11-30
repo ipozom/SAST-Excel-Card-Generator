@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-30 — Bilingual SAST PDF reports
+
+- `scripts/generate_sast_pdf_report.py` writes `sast_scan_report_en.pdf` and `sast_scan_report_es.pdf` from `sast_scan_metadata.json`, `sast_findings_priority.json`, `sast_top_vulnerable_files.csv`, and `scripts/locales/<lang>.json`.
+- The PDF 1.4 writer uses only the Python standard library and the built-in Helvetica fonts. `--langs` defaults to `en,es`. `--out` names a single PDF, or appends `_<lang>` when more than one language is requested.
+- Cards cover active Critical through Low findings, with locale text and a fallback to Checkmarx `vulnerabilityDetails.risk`. Optional `cxApiEnrichment` adds criticality, engine size, API Security, and SCA supply-chain lines.
+- `.gitignore` ignores `*.pdf`.
+
 ## 2026-11-30 — Scan metadata for PDF reports
 
 - Each summary and priority row now also has `similarityId`, `serviceName`, `nodeCount`, and `complianceStandards`. Existing columns stay in place.
