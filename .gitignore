@@ -2,6 +2,12 @@
 sast_findings_*.json
 sast_findings_*.csv
 sast_top_vulnerable_files.csv
+sast_scan_metadata.json
+sast_*.json
+sast_*.csv
+.env
+.env.*
+!.env.example
 *.xlsx
 __pycache__/
 *.pyc

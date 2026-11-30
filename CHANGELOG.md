@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-30 — Scan metadata for PDF reports
+
+- Each summary and priority row now also has `similarityId`, `serviceName`, `nodeCount`, and `complianceStandards`. Existing columns stay in place.
+- `extract_sast_findings.py` writes `sast_scan_metadata.json`: report header, scan and project ids parsed from the viewer link, code metrics, executive counts (scanner totals, active versus inactive severity, New versus Recurrent, triage states, resolved total, oldest findings), service breakdown, vulnerability-type summary with Checkmarx risk/cause/recommendations, compliance rollups, and a short SCA package list.
+- `scripts/enrich_from_cx_api.py` optionally exchanges `CX_API_KEY` for a Bearer token and merges scan, project, SAST metadata, SAST language metrics, `scan-summary` (compliance, API Security, SCA supply chain, and scan history), and policy evaluation into `cxApiEnrichment`. `--include-predicates` adds live triage notes. Each endpoint is isolated so a permission error does not abort the rest.
+- `.gitignore` ignores `.env`, `.env.*` except `.env.example`, and `sast_*.json` / `sast_*.csv`. `.env.example` documents `CX_API_KEY`.
+
 ## 2026-11-30 — Checkmarx One json-v2 alignment
 
 Extraction

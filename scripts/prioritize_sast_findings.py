@@ -42,6 +42,10 @@ EXPORT_FIELDS = [
     'foundDate',
     'cweId',
     'queryDescriptionLink',
+    'similarityId',
+    'serviceName',
+    'nodeCount',
+    'complianceStandards',
 ]
 
 

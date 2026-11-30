@@ -10,8 +10,9 @@ Each severity/language sheet contains one card per vulnerability type, with the 
 
 | File | Contents |
 | --- | --- |
-| `sast_findings_summary.json` / `.csv` | Every SAST finding from the scan report |
-| `sast_findings_priority.json` / `.csv` | Same findings, ordered Critical > High > Medium > Low > Info |
+| `sast_findings_summary.json` / `.csv` | Every SAST finding from the scan report, including `similarityId`, `serviceName`, `nodeCount`, and `complianceStandards` |
+| `sast_findings_priority.json` / `.csv` | Same findings, ordered Critical > High > Medium > Low > Info, with those enrichment fields kept |
+| `sast_scan_metadata.json` | Scan context for PDF generators: report header, scan ids, code metrics, executive counts, service and compliance rollups, vulnerability-type summaries, and a short SCA package list |
 | `sast_top_vulnerable_files.csv` | Files with the most findings, split by severity (includes Info) |
 | `sast_high_vulnerabilities.xlsx` | Cards for Critical, High, Medium, and Low (English and Spanish sheets) |
 | `sast_low_vulnerabilities.xlsx` | Low cards only, built by the same generator |
@@ -20,8 +21,9 @@ If Excel has the target file open, the generator writes `<stem>.tmp.xlsx` instea
 
 ## Scripts (`scripts/`)
 
-- `extract_sast_findings.py` — read a json-v2 Scan Report and write the summary JSON and CSV. Severity, state, and status are stripped and normalized (`HIGH` → `High`, `NOT_EXPLOITABLE` → `Not Exploitable`, `RESOLVED` → `Resolved`). When `--report` / `-r` is omitted, the newest Scan Report in the project root is used (modification time, then filename). Project Reports in that folder are skipped when a Scan Report is present. Passing a Project Report explicitly prints the project name and last scan id (when the file has them) and exits with code 1 without changing `sast_findings_summary.*`.
-- `prioritize_sast_findings.py` — sort the summary and write the priority files plus the top-files CSV. Rank is **Critical > High > Medium > Low > Info**.
+- `extract_sast_findings.py` — read a json-v2 Scan Report and write the summary JSON and CSV plus `sast_scan_metadata.json`. Severity, state, and status are stripped and normalized (`HIGH` → `High`, `NOT_EXPLOITABLE` → `Not Exploitable`, `RESOLVED` → `Resolved`). When `--report` / `-r` is omitted, the newest Scan Report in the project root is used (modification time, then filename). Project Reports in that folder are skipped when a Scan Report is present. Passing a Project Report explicitly prints the project name and last scan id (when the file has them) and exits with code 1 without changing `sast_findings_summary.*`.
+- `prioritize_sast_findings.py` — sort the summary and write the priority files plus the top-files CSV. Rank is **Critical > High > Medium > Low > Info**. The new per-finding fields are copied through.
+- `enrich_from_cx_api.py` — optional. Reads `CX_API_KEY` from the environment, `--api-key`, or a local `.env` file, exchanges it for an access token, and merges live Checkmarx One data into `sast_scan_metadata.json` under `cxApiEnrichment`. It calls `GET /api/scans/{scanId}`, `GET /api/projects/{projectId}`, `GET /api/sast-metadata/{scanId}`, `GET /api/sast-metadata/{scanId}/metrics`, `GET /api/scans?project-id=`, `GET /api/scan-summary?scan-ids=`, and `GET /api/policy_management_service_uri/evaluation`. `scanSummary` keeps SAST compliance counters, API Security totals, and SCA supply-chain counters. `policyEvaluation` keeps status, breakBuild, and policies. `--include-predicates` also fetches triage notes per `similarityId`. A failed endpoint is logged and skipped.
 - `generate_sast_high_xlsx.py` — build the card workbook. This is the only place card layout is implemented.
 - `generate_sast_low_xlsx.py` — thin wrapper that calls `generate(severities=['Low'], ...)`.
 - `run_generate_temp.py` — write the full workbook directly to `sast_high_vulnerabilities.tmp.xlsx`.
@@ -78,6 +80,10 @@ python .\scripts\extract_sast_findings.py
 
 python .\scripts\prioritize_sast_findings.py
 
+# Optional: live Checkmarx One data. Put CX_API_KEY in .env (see .env.example).
+# python .\scripts\enrich_from_cx_api.py
+# python .\scripts\enrich_from_cx_api.py --include-predicates
+
 python .\scripts\generate_sast_high_xlsx.py
 # Examples:
 # python .\scripts\generate_sast_high_xlsx.py --severities Critical,High --langs en
@@ -92,6 +98,8 @@ python .\scripts\check_localized_sheets.py
 ## Notes
 
 - Export a **Scan Report (JSON)** from Scan History → Customize Report, with Critical, High, Medium, and Low included. A Project Report cannot be used in its place.
+- `sast_scan_metadata.json` is the input for downstream PDF reports. `serviceName` is the project folder under paths such as `/APIs Graca/LoginIB/...` (`LoginIB`). A finding with no file is `(Config / Root)`. Compliance tags cover OWASP Top 10 2021, OWASP Top 10 2025, OWASP Top 10 API 2023, and PCI DSS v4.0.
+- `CX_API_KEY` is a secret. `.env` is gitignored. `.env.example` only has an empty placeholder. The API script does not print the key or the access token.
 - Close the workbook in Excel before regenerating, or let the script fall back to `<stem>.tmp.xlsx`.
 - The summary and priority files have to exist before the Excel step. The priority export also carries `cweId` and `queryDescriptionLink` so unlocalized cards can cite them.
 - Helper scripts resolve the project root with `Path(__file__).resolve().parents[1]`, so they work from any working directory.
