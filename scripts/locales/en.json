@@ -454,5 +454,216 @@
       "Add pre-commit checks and secret scanning in CI to avoid future accidental commits."
     ],
     "cwe": "CWE-200 — Exposure of Sensitive Information"
+  },
+  "Stored_XSS": {
+    "title": "Stored Cross-Site Scripting",
+    "risk_description": "Persisted or decrypted untrusted data is written into an HTTP or HTML response without context-aware encoding, and the ASP.NET Web API response does not enforce a strict Content-Type. A browser can run that data as script.",
+    "impact": [
+      "Session theft or actions performed in the victim's browser.",
+      "A stored payload is served to every user who loads that content.",
+      "Data in the page context can be read and sent to an attacker."
+    ],
+    "recommendations": [
+      "Encode output for the target context (HTML, attribute, JavaScript, or URL) before writing the response.",
+      "Set Content-Type explicitly (application/json for API results; text/html only when HTML is intended).",
+      "Do not return decrypted fields directly; reject or sanitize stored markup.",
+      "Send a Content-Security-Policy that blocks inline script on HTML responses."
+    ],
+    "cwe": "CWE-79 — Improper Neutralization of Input During Web Page Generation"
+  },
+  "Improper_Restriction_of_XXE_Ref": {
+    "title": "XML External Entity Injection",
+    "risk_description": "XmlDocument.LoadXml or another XML parser reads external SOAP or XML with DTD and external-entity resolution enabled. A crafted document can read local files or call internal hosts.",
+    "impact": [
+      "Disclosure of local files and configuration through external entities.",
+      "Server-side requests to internal endpoints.",
+      "Denial of service from entity expansion."
+    ],
+    "recommendations": [
+      "Set XmlResolver = null and DtdProcessing = DtdProcessing.Prohibit on XmlDocument and XmlReaderSettings.",
+      "Load untrusted XML with XmlReader.Create using those settings before calling Load.",
+      "Reject DTDs and accept only an expected local schema."
+    ],
+    "cwe": "CWE-611 — Improper Restriction of XML External Entity Reference"
+  },
+  "Use_of_Hard_coded_Cryptographic_Key": {
+    "title": "Hard-coded Cryptographic Key",
+    "risk_description": "A static key or IV, such as KEY_192 or IV_192, is embedded in source. Anyone with the repository or binary can decrypt data, and a reused IV weakens the cipher.",
+    "impact": [
+      "Every ciphertext under that key is exposed once the source is read.",
+      "Rotation requires a code change and a redeploy.",
+      "A fixed IV can leak patterns or allow forgery depending on the mode."
+    ],
+    "recommendations": [
+      "Load keys from a vault or KMS (Azure Key Vault or an environment secret), not from source literals.",
+      "Generate a random IV for each encryption and store it with the ciphertext.",
+      "Rotate any key that already shipped in source and re-encrypt existing data."
+    ],
+    "cwe": "CWE-321 — Use of Hard-coded Cryptographic Key"
+  },
+  "Use_Of_Broken_Or_Risky_Cryptographic_Algorithm": {
+    "title": "Use of a Broken or Risky Cryptographic Algorithm",
+    "risk_description": "The code uses legacy primitives such as TripleDESCryptoServiceProvider, MD5.ComputeHash, or older RijndaelManaged modes. These algorithms are practical to attack or do not authenticate ciphertext.",
+    "impact": [
+      "Ciphertext or hashes can be recovered with current attacks.",
+      "Ciphertext can be changed without detection when no MAC is used.",
+      "The application fails cryptographic compliance requirements."
+    ],
+    "recommendations": [
+      "Replace TripleDES and RijndaelManaged with AesGcm, or Aes CBC plus HMAC-SHA256.",
+      "Replace MD5 and SHA-1 with SHA-256 or stronger. Hash passwords with PBKDF2, bcrypt, or Argon2id.",
+      "Remove the obsolete providers and test the new encrypt and hash paths."
+    ],
+    "cwe": "CWE-327 — Use of a Broken or Risky Cryptographic Algorithm"
+  },
+  "SSL_Verification_Bypass": {
+    "title": "Improper Validation of SSL/TLS Certificates",
+    "risk_description": "ServicePointManager.ServerCertificateValidationCallback returns true, so outbound HTTPS and SOAP calls accept any certificate. A network attacker can intercept the connection.",
+    "impact": [
+      "Man-in-the-middle disclosure of credentials, tokens, and transaction data.",
+      "Tampering of SOAP or REST responses the application trusts.",
+      "Expired or untrusted hosts are no longer rejected."
+    ],
+    "recommendations": [
+      "Remove the callback that returns true and keep the default certificate validation.",
+      "For a private CA, check the chain and an expected thumbprint or subject, and reject every other certificate.",
+      "Require TLS 1.2 or later. Do not enable SSL 3 or TLS 1.0."
+    ],
+    "cwe": "CWE-599 — Missing Validation of Certificate"
+  },
+  "Missing_Column_Encryption": {
+    "title": "Missing Database Column Encryption",
+    "risk_description": "The SqlConnection string does not set Column Encryption Setting=Enabled, so Always Encrypted columns are not protected by the client driver and can be handled in plaintext.",
+    "impact": [
+      "Sensitive columns are readable from the database or its backups.",
+      "Traces and query logs can capture values the column encryption should hide.",
+      "A compromised SQL login exposes data the application expected to keep encrypted."
+    ],
+    "recommendations": [
+      "Add Column Encryption Setting=Enabled on connections to databases that use Always Encrypted.",
+      "Store the column master key and column encryption key in Azure Key Vault or the Windows certificate store.",
+      "Send sensitive values as encrypted parameters and do not log them."
+    ],
+    "cwe": "CWE-312 — Cleartext Storage of Sensitive Information"
+  },
+  "Insufficiently_Protected_Credentials": {
+    "title": "Insufficiently Protected Credentials",
+    "risk_description": "User or transaction passwords are stored or compared without a unique salt and an adaptive hash. A fast hash or reversible encoding can be cracked after a database leak.",
+    "impact": [
+      "Offline recovery of the password store.",
+      "Reuse of those passwords against other systems.",
+      "Transaction credentials become recoverable from the database."
+    ],
+    "recommendations": [
+      "Hash passwords with Argon2id, bcrypt, or PBKDF2 (Rfc2898DeriveBytes with SHA-256), a unique salt, and a high work factor.",
+      "Store only the salt and the hash, and compare them in constant time.",
+      "Rehash on the next successful login when the stored parameters are weaker than the current policy."
+    ],
+    "cwe": "CWE-522 — Insufficiently Protected Credentials"
+  },
+  "Information_Exposure_via_Headers": {
+    "title": "Information Exposure via HTTP Headers",
+    "risk_description": "Responses still send Server, X-AspNet-Version, or X-Powered-By from Global.asax.cs or Web.config. Those headers identify the ASP.NET stack.",
+    "impact": [
+      "Fingerprinting of the framework and version.",
+      "Easier matching of public exploits to this deployment.",
+      "Unnecessary disclosure of infrastructure details."
+    ],
+    "recommendations": [
+      "Set httpRuntime enableVersionHeader=\"false\" and remove X-Powered-By in Web.config.",
+      "In Application_PreSendRequestHeaders, or in IIS, remove Server, X-AspNet-Version, and X-Powered-By.",
+      "Confirm those headers are absent on both success and error responses."
+    ],
+    "cwe": "CWE-200 — Exposure of Sensitive Information"
+  },
+  "Missing_Framing_Policy": {
+    "title": "Missing Clickjacking Protection",
+    "risk_description": "Responses do not send X-Frame-Options or Content-Security-Policy frame-ancestors. Another site can frame the application and trick a user into activating hidden controls. This check is often reported on configuration, with no source file.",
+    "impact": [
+      "Clickjacking of authenticated actions.",
+      "UI redress against pages that change state.",
+      "Framing by an untrusted origin is allowed by default."
+    ],
+    "recommendations": [
+      "In Web.config, send X-Frame-Options: DENY or SAMEORIGIN.",
+      "Also send Content-Security-Policy: frame-ancestors 'none' or 'self'.",
+      "Apply the same headers to MVC views and API help pages."
+    ],
+    "cwe": "CWE-1021 — Improper Restriction of Rendered UI Layers or Frames"
+  },
+  "Missing_Content_Security_Policy": {
+    "title": "Missing Content Security Policy",
+    "risk_description": "Web and API help responses do not send a Content-Security-Policy header, so the browser applies no restriction on where scripts, styles, and frames may load from.",
+    "impact": [
+      "Injected content is more likely to execute.",
+      "Help and HTML responses can load resources from unintended origins.",
+      "Other header controls are easier to bypass without a policy."
+    ],
+    "recommendations": [
+      "Send a Content-Security-Policy header from Web.config or the ASP.NET pipeline.",
+      "Start from a restrictive policy (default-src 'self') and allow only required origins.",
+      "Cover MVC views and API help pages, not only the main API responses."
+    ],
+    "cwe": "CWE-346 — Origin Validation Error"
+  },
+  "Insufficient_Logging_of_Exceptions": {
+    "title": "Insufficient Logging of Exceptions",
+    "risk_description": "Caught exceptions are discarded or logged without the operation, caller, and failure reason, so failures cannot be reconstructed later.",
+    "impact": [
+      "Security-relevant failures leave no usable trail.",
+      "Repeated faults stay invisible until data is already wrong.",
+      "Error-handling audits cannot be satisfied."
+    ],
+    "recommendations": [
+      "Log the exception type, a stable message, the operation, and a correlation id with ILogger or Trace.",
+      "Do not log passwords, tokens, or full card numbers.",
+      "Send unexpected exceptions to one handler that logs once and returns a generic client error."
+    ],
+    "cwe": "CWE-778 — Insufficient Logging"
+  },
+  "Insufficient_Logging_of_Sensitive_Operations": {
+    "title": "Insufficient Logging of Sensitive Operations",
+    "risk_description": "Security-sensitive actions such as sign-in, password change, role change, or payment updates are not written to an audit log.",
+    "impact": [
+      "Account takeover and privilege changes cannot be investigated.",
+      "Required audit trails are incomplete.",
+      "Abuse of admin or transaction functions goes unnoticed."
+    ],
+    "recommendations": [
+      "Audit success and failure of authentication, credential changes, role changes, and high-value transactions.",
+      "Record who, what, when, source address, and outcome. Omit passwords, tokens, and full card numbers.",
+      "Send the audit log to a central store the application cannot silently clear."
+    ],
+    "cwe": "CWE-778 — Insufficient Logging"
+  },
+  "Detection_of_Error_Condition_Without_Action": {
+    "title": "Detected Error With No Action",
+    "risk_description": "The code notices a failure — a false return, an empty result, or a caught exception — and continues as if the operation succeeded.",
+    "impact": [
+      "Security checks fail open.",
+      "Partial updates leave data inconsistent.",
+      "Callers trust a result that was never validated."
+    ],
+    "recommendations": [
+      "On failure, stop the operation, return an error, and do not commit the surrounding transaction.",
+      "Do not use empty catch blocks. Log the failure and rethrow or return a handled error.",
+      "Treat a false result from authentication, authorization, signature, or certificate checks as deny."
+    ],
+    "cwe": "CWE-390 — Detection of Error Condition Without Action"
+  },
+  "Exposure_of_Resource_to_Wrong_Sphere": {
+    "title": "Exposure of Resource to Wrong Sphere",
+    "risk_description": "A file, admin route, diagnostic page, or internal path is reachable from a less trusted context than intended.",
+    "impact": [
+      "Callers outside the intended tier can read or invoke the resource.",
+      "Admin or diagnostic functions become part of the public surface.",
+      "Internal paths or configuration are returned to the client."
+    ],
+    "recommendations": [
+      "Authorize every sensitive endpoint and serve internal files only through a checked handler.",
+      "Keep admin and diagnostic routes off the public site, or require a privileged role.",
+      "Return a generic error and do not expose physical paths, connection strings, or internal URLs."
+    ],
+    "cwe": "CWE-493 — Exposure of Resource to Wrong Sphere"
   }
 }

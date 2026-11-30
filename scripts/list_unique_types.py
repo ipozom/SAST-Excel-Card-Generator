@@ -1,12 +1,27 @@
-import json, collections
+import collections
+import json
+from pathlib import Path
 
-data = json.load(open('../sast_findings_summary.json', encoding='utf-8'))
+ROOT = Path(__file__).resolve().parents[1]
+SUMMARY = ROOT / 'sast_findings_summary.json'
 
-types = collections.defaultdict(list)
-for d in data:
-    types[d['vulnerabilityType']].append(d)
 
-print('Unique types:', len(types))
-for i,(k,v) in enumerate(sorted(types.items(), key=lambda x: -len(x[1]))[:200]):
-    sevs = sorted(list(set([r.get('severity') for r in v if r.get('severity') is not None])))
-    print(f"{i+1:02d}. {k} (count={len(v)}) sev={sevs}")
+def main():
+    if not SUMMARY.exists():
+        print('summary not found:', SUMMARY)
+        return 1
+    data = json.loads(SUMMARY.read_text(encoding='utf-8'))
+    types = collections.defaultdict(list)
+    for row in data:
+        types[row.get('vulnerabilityType')].append(row)
+
+    print('Unique types:', len(types))
+    ranked = sorted(types.items(), key=lambda item: -len(item[1]))
+    for index, (name, rows) in enumerate(ranked[:200], start=1):
+        sevs = sorted({r.get('severity') for r in rows if r.get('severity')})
+        print(f'{index:02d}. {name} (count={len(rows)}) sev={sevs}')
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

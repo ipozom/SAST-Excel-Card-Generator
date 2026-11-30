@@ -1,0 +1,7 @@
+﻿Cx_ScanReport_*.json
+sast_findings_*.json
+sast_findings_*.csv
+sast_top_vulnerable_files.csv
+*.xlsx
+__pycache__/
+*.pyc

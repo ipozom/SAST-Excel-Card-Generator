@@ -1,85 +1,97 @@
-# SAST Excel Card Generator — Documentation
+# SAST Excel Card Generator
 
-Summary
--------
-This workspace contains a small pipeline that extracts SAST results from a Checkmarx Cx One JSON scan, prioritizes the findings and generates a formatted Excel sheet with a card-like layout for High severity SAST findings.
+Pipeline that turns a Checkmarx One **json-v2 Scan Report** into triage-ready tables and a formatted Excel workbook. A Scan Report is the JSON file from **Scan History → Customize Report** (`Cx_ScanReport_*.json`): SAST queries are under `scanResults.resultsList`.
 
-Key outputs (root)
-- `sast_findings_summary.json` / `sast_findings_summary.csv` — all SAST findings extracted (404 entries in this run)
-- `sast_findings_priority.json` / `sast_findings_priority.csv` — prioritized list (sorted by severity)
-- `sast_top_vulnerable_files.csv` — top vulnerable source files
-- `sast_high_vulnerabilities.xlsx` — final report with Excel "cards" for High findings (note: some runs use `sast_high_vulnerabilities.tmp.xlsx` if the main file is locked while open)
+A **Project Report** (`reportType` contains `Project Report`, or `projectsOverview` without `scanResults`) is only a project summary. It has no individual findings, lines, nodes, or result links. The extractor will not turn one into `sast_findings_summary.*`.
 
-Why this exists
-----------------
-The goal is to provide triage-ready exports for security teams and a nicely-formatted Excel layout (screenshot-style) for High severity SAST findings so non-technical reviewers can see the vulnerability summary quickly.
+Each severity/language sheet contains one card per vulnerability type, with the active occurrence count and a clickable result link when the report includes one.
 
-Scripts (location: `scripts/`)
-- `extract_sast_findings.py` — parse Checkmarx JSON (`Cx_ScanReport_*.json`) and write `sast_findings_summary.*` (JSON + CSV). Includes file, line, snippet, node and result viewer link.
-- `prioritize_sast_findings.py` — load the summary and produce prioritized exports (`sast_findings_priority.*`, `sast_top_vulnerable_files.csv`).
-- `generate_sast_high_xlsx.py` — generate the formatted Excel cards (A..E layout) for High severity findings only.
-- `run_generate_temp.py` — helper runner that invokes the generator and saves to `sast_high_vulnerabilities.tmp.xlsx` (useful if the main XLSX is locked by Excel)
-- `inspect_sast_xlsx.py` / `inspect_sast_xlsx_tmp.py` — tiny inspection helpers to programmatically verify merged ranges, header values, and alignment (helpful for automated checks).
+## Outputs (project root)
 
-Localization files
-------------------
-To support multiple languages (one Excel tab per idiom/language), the generator reads JSON files placed under `scripts/locales/`.
+| File | Contents |
+| --- | --- |
+| `sast_findings_summary.json` / `.csv` | Every SAST finding from the scan report |
+| `sast_findings_priority.json` / `.csv` | Same findings, ordered Critical > High > Medium > Low > Info |
+| `sast_top_vulnerable_files.csv` | Files with the most findings, split by severity (includes Info) |
+| `sast_high_vulnerabilities.xlsx` | Cards for Critical, High, Medium, and Low (English and Spanish sheets) |
+| `sast_low_vulnerabilities.xlsx` | Low cards only, built by the same generator |
 
-The generator will create one sheet/tab per locale and per severity (e.g. "High (EN)", "Medium (EN)", "Low (EN)", "High (ES)", ...). For each severity sheet the generator will include one example card per unique vulnerability type found for that severity (i.e., pick one representative finding for each vulnerability type).
+If Excel has the target file open, the generator writes `<stem>.tmp.xlsx` instead (for example `sast_high_vulnerabilities.tmp.xlsx`).
 
+## Scripts (`scripts/`)
 
-What I implemented and fixed (high-level)
-- Created extractor & prioritizer to produce JSON/CSV outputs from the Checkmarx JSON scan.
-- Implemented `generate_sast_high_xlsx.py` to produce screenshot-style vulnerability cards (Title, Detalles técnicos, Archivo origen/dest, Descripción, Impacto, Recomendaciones, CWE).
-- Fixed several formatting and merge problems with openpyxl:
-  - Avoid writing directly into merged child cells (write only to top-left cell of merged ranges).
-  - Ensure merges do not overlap and are created in correct order.
-  - Shifted details columns left to remove the empty column (now uses A..E instead of A..F).
-  - Stacked `Archivo destino` under `Archivo origen` rather than side-by-side.
-  - Merged left-side headers vertically to match the right-side content blocks (Descripción, Impacto, Recomendaciones).
-  - Center-aligned header cells in column A (title and section headers) and header cells in column B (Archivo origen / destino).
-  - Added run helpers and inspection scripts to make verification repeatable.
+- `extract_sast_findings.py` — read a json-v2 Scan Report and write the summary JSON and CSV. Severity, state, and status are stripped and normalized (`HIGH` → `High`, `NOT_EXPLOITABLE` → `Not Exploitable`, `RESOLVED` → `Resolved`). When `--report` / `-r` is omitted, the newest Scan Report in the project root is used (modification time, then filename). Project Reports in that folder are skipped when a Scan Report is present. Passing a Project Report explicitly prints the project name and last scan id (when the file has them) and exits with code 1 without changing `sast_findings_summary.*`.
+- `prioritize_sast_findings.py` — sort the summary and write the priority files plus the top-files CSV. Rank is **Critical > High > Medium > Low > Info**.
+- `generate_sast_high_xlsx.py` — build the card workbook. This is the only place card layout is implemented.
+- `generate_sast_low_xlsx.py` — thin wrapper that calls `generate(severities=['Low'], ...)`.
+- `run_generate_temp.py` — write the full workbook directly to `sast_high_vulnerabilities.tmp.xlsx`.
+- `inspect_sast_xlsx.py`, `inspect_sast_xlsx_tmp.py`, `check_localized_sheets.py`, `debug_show_all_rows.py`, `inspect_low_xlsx.py` — check merges, alignment, sheet names, labels, and links. Paths are resolved from the script location, so the current working directory does not matter.
 
-Verification & current stats (from the workspace)
-- Total SAST entries: 404 (1 High, 403 Medium)
-- High findings exported to Excel — sample output saved to `sast_high_vulnerabilities.xlsx` and temporary file `sast_high_vulnerabilities.tmp.xlsx` (used when the main file cannot be overwritten)
+Locale text lives in `scripts/locales/<lang>.json`, keyed by `vulnerabilityType`.
 
-How to regenerate everything
---------------------------------
-Open PowerShell and run (from the workspace root):
+## Generator CLI
 
-```powershell
-# 1) Extract SAST findings from the report
-python .\scripts\extract_sast_findings.py
+```text
+python .\scripts\generate_sast_high_xlsx.py [options]
 
-# 2) Prioritize and generate helper CSVs
-python .\scripts\prioritize_sast_findings.py
-
-# 3) Generate the XLSX for High severity findings
-# If Excel has the target file open, use the temp runner instead
-python .\scripts\generate_sast_high_xlsx.py
-# or (safer) when report might be open
-python .\scripts\run_generate_temp.py
-
-# 4) Inspect the sheet programmatically
-python .\scripts\inspect_sast_xlsx.py
-# or for the temp file
-python .\scripts\inspect_sast_xlsx_tmp.py
+--severities   Comma-separated list. Default: Critical,High,Medium,Low
+               Info is supported when you add it (for example Critical,High,Info).
+--langs        Comma-separated locale codes. Default: en,es
+--out          Output .xlsx path. Default: sast_high_vulnerabilities.xlsx
+--include-inactive
+               Keep findings that are otherwise dropped (see triage below).
 ```
 
-Notes / Gotchas
-- openpyxl will raise a PermissionError if the target XLSX is open in Excel. Use `run_generate_temp.py` to avoid this or close Excel and re-run.
-- The scripts assume the Checkmarx JSON file(s) are present in the repo root and that the summary products exist for the generator to pick up `sast_findings_priority.json`.
+### Triage filter
 
-Next improvements (suggestions)
-- Styling: tweak border thickness, header background colors, fonts and spacing to match the screenshot even more closely (I can apply this next).
-- Extend `generate_sast_high_xlsx.py` to handle Medium/Critical too and optionally produce a single-page printable layout or per-finding files (PDF).
-- Add a small test harness or CI job to auto-generate and confirm workbook merges/alignments on each change.
+By default, cards and occurrence counts ignore findings whose state is **Not Exploitable** or whose status is **Resolved**. The json-v2 status **Fixed** is treated the same way, because that enum is the resolved result in current Checkmarx One reports. `--include-inactive` keeps those findings in both the count and the representative card.
 
-If you want I can now:
-- polish styling to exactly match the screenshot (colors, sizes, borders), or
-- add Medium/Critical generator & batch export, or
-- produce a PDF/printable single-sheet layout.
+### Cards
 
----
-Generated by the automation edits and verification steps in the repository on Dec 01, 2025.
+- Sheet names look like `Critical (EN)` and `High (ES)` and stay within Excel's 31-character limit.
+- Critical titles use a soft red fill (`#F4CCCC`). Other severities keep the neutral gray title.
+- The title includes the active count, for example `Vulnerability High — SQL Injection (14 occurrences)` or `(14 ocurrencias)`.
+- Technical details use the language of the sheet:
+
+  | English | Spanish |
+  | --- | --- |
+  | Line: | Línea: |
+  | Affected element: | Elemento afectado: |
+  | Destination element: | Elemento destino: |
+  | Occurrences in scan: | Ocurrencias en el escaneo: |
+  | Checkmarx link: | Enlace Checkmarx: |
+
+- When `resultViewerLink` is present, the Checkmarx link row is an Excel hyperlink.
+- If a vulnerability type has no entry in the locale file, the card uses a neutral SAST description that names the `vulnerabilityType`, the CWE id, and `queryDescriptionLink`. The generator prints a warning listing those keys. It does not reuse the cleartext-PII write-up for unrelated queries.
+
+Values are written to the top-left cell of each merged range before the merge, so openpyxl does not hit `MergedCell` write errors.
+
+## How to regenerate
+
+From the project root in PowerShell, with the scan report in that folder:
+
+```powershell
+# Newest Scan Report (scanResults) is selected. Project Reports are skipped.
+python .\scripts\extract_sast_findings.py
+# Or pick a file explicitly:
+# python .\scripts\extract_sast_findings.py --report .\Cx_ScanReport_2025-12-01_215932.json
+
+python .\scripts\prioritize_sast_findings.py
+
+python .\scripts\generate_sast_high_xlsx.py
+# Examples:
+# python .\scripts\generate_sast_high_xlsx.py --severities Critical,High --langs en
+# python .\scripts\generate_sast_high_xlsx.py --include-inactive --out .\sast_review.xlsx
+
+python .\scripts\generate_sast_low_xlsx.py
+
+python .\scripts\inspect_sast_xlsx.py
+python .\scripts\check_localized_sheets.py
+```
+
+## Notes
+
+- Export a **Scan Report (JSON)** from Scan History → Customize Report, with Critical, High, Medium, and Low included. A Project Report cannot be used in its place.
+- Close the workbook in Excel before regenerating, or let the script fall back to `<stem>.tmp.xlsx`.
+- The summary and priority files have to exist before the Excel step. The priority export also carries `cweId` and `queryDescriptionLink` so unlocalized cards can cite them.
+- Helper scripts resolve the project root with `Path(__file__).resolve().parents[1]`, so they work from any working directory.

@@ -336,7 +336,7 @@
     "cwe": "CWE-347 — Verificación inadecuada de la firma criptográfica"
   },
   "Log_Forging": {
-    "title": "Falsificación/inyeción de logs (Log forging)",
+    "title": "Falsificación/inyección de logs (Log forging)",
     "risk_description": "Entradas controladas por el usuario se escriben en logs sin sanitizar, permitiendo a un atacante inyectar entradas falsas o manipular el output de logs.",
     "impact": [
       "Confusión en investigaciones e integridad de auditorías mediante entradas forjadas.",
@@ -451,5 +451,216 @@
       "Configurar escaneo de secretos en pre-commit y CI."
     ],
     "cwe": "CWE-200 — Exposición de información sensible"
+  },
+  "Stored_XSS": {
+    "title": "Secuencia de comandos en sitios cruzados almacenada (Stored XSS)",
+    "risk_description": "Datos no confiables, persistidos o descifrados, se escriben en una respuesta HTTP o HTML sin codificación según el contexto, y la Web API de ASP.NET no impone un Content-Type estricto. El navegador puede ejecutarlos como script.",
+    "impact": [
+      "Robo de sesión o acciones en el navegador de la víctima.",
+      "El payload almacenado se entrega a quien carga ese contenido.",
+      "Se pueden leer datos del contexto de la página."
+    ],
+    "recommendations": [
+      "Codifique la salida según el contexto (HTML, atributo, JavaScript o URL) antes de escribir la respuesta.",
+      "Fije Content-Type (application/json en la API; text/html solo si la respuesta es HTML).",
+      "No devuelva campos descifrados sin validar; rechace o depure el HTML almacenado.",
+      "Envíe Content-Security-Policy que bloquee el script en línea en respuestas HTML."
+    ],
+    "cwe": "CWE-79 — Neutralización incorrecta de entrada durante la generación de páginas web"
+  },
+  "Improper_Restriction_of_XXE_Ref": {
+    "title": "Inyección de entidades externas XML (XXE)",
+    "risk_description": "XmlDocument.LoadXml u otro analizador lee SOAP o XML externo con DTD y resolución de entidades externas habilitadas. Un documento manipulado puede leer archivos locales o contactar hosts internos.",
+    "impact": [
+      "Divulgación de archivos locales y de configuración mediante entidades externas.",
+      "Peticiones del servidor hacia endpoints internos.",
+      "Denegación de servicio por expansión de entidades."
+    ],
+    "recommendations": [
+      "Asigne XmlResolver = null y DtdProcessing = DtdProcessing.Prohibit en XmlDocument y XmlReaderSettings.",
+      "Cargue XML no confiable con XmlReader.Create y esos ajustes antes de llamar a Load.",
+      "Rechace los DTD y acepte solo un esquema local esperado."
+    ],
+    "cwe": "CWE-611 — Restricción incorrecta de referencias a entidades externas XML"
+  },
+  "Use_of_Hard_coded_Cryptographic_Key": {
+    "title": "Clave criptográfica embebida en el código",
+    "risk_description": "Una clave o IV estáticos, como KEY_192 o IV_192, están en el código fuente. Quien tenga el repositorio o el binario puede descifrar, y reutilizar el IV debilita el cifrado.",
+    "impact": [
+      "Todo lo cifrado con esa clave queda expuesto si se lee el código.",
+      "Rotar la clave exige cambiar el código y volver a desplegar.",
+      "Un IV fijo puede filtrar patrones o permitir falsificación según el modo."
+    ],
+    "recommendations": [
+      "Cargue las claves desde un almacén o KMS (Azure Key Vault o un secreto de entorno), no desde literales.",
+      "Genere un IV aleatorio en cada cifrado y guárdelo junto al texto cifrado.",
+      "Rote cualquier clave que ya esté en el código y vuelva a cifrar los datos."
+    ],
+    "cwe": "CWE-321 — Uso de una clave criptográfica embebida"
+  },
+  "Use_Of_Broken_Or_Risky_Cryptographic_Algorithm": {
+    "title": "Uso de un algoritmo criptográfico roto o riesgoso",
+    "risk_description": "El código usa primitivas heredadas como TripleDESCryptoServiceProvider, MD5.ComputeHash o modos antiguos de RijndaelManaged. Esos algoritmos se pueden atacar o no autentican el texto cifrado.",
+    "impact": [
+      "El texto cifrado o los hashes se pueden recuperar con ataques actuales.",
+      "El texto cifrado se puede alterar sin detección si no hay MAC.",
+      "La aplicación no cumple los requisitos de criptografía vigente."
+    ],
+    "recommendations": [
+      "Sustituya TripleDES y RijndaelManaged por AesGcm, o Aes en CBC más HMAC-SHA256.",
+      "Sustituya MD5 y SHA-1 por SHA-256 o superior. Para contraseñas use PBKDF2, bcrypt o Argon2id.",
+      "Elimine los proveedores obsoletos y pruebe las rutas nuevas de cifrado y hash."
+    ],
+    "cwe": "CWE-327 — Uso de un algoritmo criptográfico roto o riesgoso"
+  },
+  "SSL_Verification_Bypass": {
+    "title": "Validación incorrecta del certificado SSL/TLS",
+    "risk_description": "ServicePointManager.ServerCertificateValidationCallback devuelve true, así que las llamadas HTTPS y SOAP salientes aceptan cualquier certificado. Un atacante en la red puede interceptar la conexión.",
+    "impact": [
+      "Un atacante en el medio lee credenciales, tokens y datos de la transacción.",
+      "Puede alterar respuestas SOAP o REST que la aplicación considera confiables.",
+      "Dejan de rechazarse hosts con certificado vencido o no confiable."
+    ],
+    "recommendations": [
+      "Quite el callback que devuelve true y conserve la validación de certificados predeterminada.",
+      "Con una CA privada, compruebe la cadena y una huella o un sujeto esperados, y rechace el resto.",
+      "Exija TLS 1.2 o posterior. No habilite SSL 3 ni TLS 1.0."
+    ],
+    "cwe": "CWE-599 — Falta de validación del certificado"
+  },
+  "Missing_Column_Encryption": {
+    "title": "Falta cifrado de columnas en la base de datos",
+    "risk_description": "La cadena de SqlConnection no define Column Encryption Setting=Enabled, así que el controlador no protege las columnas Always Encrypted y los valores pueden manejarse en texto claro.",
+    "impact": [
+      "Las columnas sensibles se pueden leer desde la base o sus copias de seguridad.",
+      "Trazas y registros de consultas pueden capturar valores que el cifrado debía ocultar.",
+      "Un inicio de sesión SQL comprometido expone datos que la aplicación esperaba cifrados."
+    ],
+    "recommendations": [
+      "Añada Column Encryption Setting=Enabled en las conexiones a bases con Always Encrypted.",
+      "Guarde la clave maestra de columna y la clave de cifrado en Azure Key Vault o en el almacén de certificados de Windows.",
+      "Envíe los valores sensibles como parámetros cifrados y no los registre."
+    ],
+    "cwe": "CWE-312 — Almacenamiento en texto claro de información sensible"
+  },
+  "Insufficiently_Protected_Credentials": {
+    "title": "Credenciales insuficientemente protegidas",
+    "risk_description": "Contraseñas de usuario o de transacción se guardan o comparan sin una sal única y un hash adaptativo. Un hash rápido o un cifrado reversible se puede romper tras una fuga de la base.",
+    "impact": [
+      "Recuperación offline del almacén de contraseñas.",
+      "Reutilización de esas contraseñas en otros sistemas.",
+      "Credenciales de transacción recuperables desde la base de datos."
+    ],
+    "recommendations": [
+      "Aplique Argon2id, bcrypt o PBKDF2 (Rfc2898DeriveBytes con SHA-256), una sal única y un factor de trabajo alto.",
+      "Guarde solo la sal y el hash, y compárelos en tiempo constante.",
+      "Vuelva a hashear en el siguiente inicio de sesión correcto si los parámetros guardados son más débiles que la política actual."
+    ],
+    "cwe": "CWE-522 — Credenciales insuficientemente protegidas"
+  },
+  "Information_Exposure_via_Headers": {
+    "title": "Exposición de información en cabeceras HTTP",
+    "risk_description": "Las respuestas siguen enviando Server, X-AspNet-Version o X-Powered-By desde Global.asax.cs o Web.config. Esas cabeceras identifican la pila ASP.NET.",
+    "impact": [
+      "Identificación del framework y de la versión.",
+      "Más facilidad para asociar exploits públicos a este despliegue.",
+      "Divulgación innecesaria de detalles de infraestructura."
+    ],
+    "recommendations": [
+      "Configure httpRuntime enableVersionHeader=\"false\" y quite X-Powered-By en Web.config.",
+      "En Application_PreSendRequestHeaders, o en IIS, elimine Server, X-AspNet-Version y X-Powered-By.",
+      "Compruebe que esas cabeceras no aparecen ni en respuestas correctas ni en errores."
+    ],
+    "cwe": "CWE-200 — Exposición de información sensible"
+  },
+  "Missing_Framing_Policy": {
+    "title": "Falta protección contra clickjacking",
+    "risk_description": "Las respuestas no envían X-Frame-Options ni Content-Security-Policy frame-ancestors. Otro sitio puede enmarcar la aplicación y inducir clics sobre controles ocultos. Este hallazgo suele señalar configuración, sin archivo de código.",
+    "impact": [
+      "Clickjacking de acciones autenticadas.",
+      "Suplantación de la interfaz en páginas que cambian estado.",
+      "El enmarcado por un origen no confiable queda permitido."
+    ],
+    "recommendations": [
+      "En Web.config, envíe X-Frame-Options: DENY o SAMEORIGIN.",
+      "Envíe también Content-Security-Policy: frame-ancestors 'none' o 'self'.",
+      "Aplique las mismas cabeceras a las vistas MVC y a las páginas de ayuda de la API."
+    ],
+    "cwe": "CWE-1021 — Restricción incorrecta de capas o marcos de la interfaz"
+  },
+  "Missing_Content_Security_Policy": {
+    "title": "Falta Content Security Policy",
+    "risk_description": "Las respuestas web y de ayuda de la API no envían Content-Security-Policy, así que el navegador no restringe el origen de scripts, estilos ni marcos.",
+    "impact": [
+      "El contenido inyectado tiene más probabilidad de ejecutarse.",
+      "Las páginas de ayuda y HTML pueden cargar recursos de orígenes no previstos.",
+      "Sin una política, otros controles de cabecera se evaden con más facilidad."
+    ],
+    "recommendations": [
+      "Envíe Content-Security-Policy desde Web.config o desde la canalización de ASP.NET.",
+      "Parta de una política restrictiva (default-src 'self') y permita solo los orígenes necesarios.",
+      "Cubra vistas MVC y páginas de ayuda de la API, no solo la respuesta principal."
+    ],
+    "cwe": "CWE-346 — Error de validación de origen"
+  },
+  "Insufficient_Logging_of_Exceptions": {
+    "title": "Registro insuficiente de excepciones",
+    "risk_description": "Las excepciones capturadas se descartan o se registran sin la operación, el llamador y el motivo, y después no se puede reconstruir el fallo.",
+    "impact": [
+      "Los fallos de seguridad no dejan un rastro utilizable.",
+      "Los errores repetidos permanecen ocultos hasta que los datos ya están mal.",
+      "No se puede demostrar el manejo de errores en una auditoría."
+    ],
+    "recommendations": [
+      "Registre el tipo de excepción, un mensaje estable, la operación y un id de correlación con ILogger o Trace.",
+      "No registre contraseñas, tokens ni números de tarjeta completos.",
+      "Envíe las excepciones no previstas a un manejador único que registre una vez y devuelva un error genérico."
+    ],
+    "cwe": "CWE-778 — Registro insuficiente"
+  },
+  "Insufficient_Logging_of_Sensitive_Operations": {
+    "title": "Registro insuficiente de operaciones sensibles",
+    "risk_description": "Acciones sensibles como el inicio de sesión, el cambio de contraseña, el cambio de rol o las actualizaciones de pago no se escriben en un registro de auditoría.",
+    "impact": [
+      "No se puede investigar un robo de cuenta ni un cambio de privilegios.",
+      "Los rastros de auditoría exigidos quedan incompletos.",
+      "El abuso de funciones de administración o de transacción pasa inadvertido."
+    ],
+    "recommendations": [
+      "Audite el éxito y el fallo de autenticación, cambios de credenciales, cambios de rol y transacciones de alto valor.",
+      "Registre quién, qué, cuándo, dirección de origen y resultado. Omita contraseñas, tokens y números de tarjeta.",
+      "Envíe el registro de auditoría a un almacén central que la aplicación no pueda borrar en silencio."
+    ],
+    "cwe": "CWE-778 — Registro insuficiente"
+  },
+  "Detection_of_Error_Condition_Without_Action": {
+    "title": "Error detectado sin ninguna acción",
+    "risk_description": "El código detecta un fallo —un retorno falso, un resultado vacío o una excepción capturada— y sigue como si la operación hubiera tenido éxito.",
+    "impact": [
+      "Los controles de seguridad fallan en abierto.",
+      "Las actualizaciones parciales dejan los datos inconsistentes.",
+      "Quien llama confía en un resultado que nunca se validó."
+    ],
+    "recommendations": [
+      "Ante un fallo, detenga la operación, devuelva un error y no confirme la transacción.",
+      "No use bloques catch vacíos. Registre el fallo y vuelva a lanzarlo o devuelva un error controlado.",
+      "Trate como denegación un resultado falso de autenticación, autorización, firma o certificado."
+    ],
+    "cwe": "CWE-390 — Detección de una condición de error sin acción"
+  },
+  "Exposure_of_Resource_to_Wrong_Sphere": {
+    "title": "Exposición de un recurso a la esfera incorrecta",
+    "risk_description": "Un archivo, una ruta de administración, una página de diagnóstico o una ruta interna es accesible desde un contexto menos confiable del previsto.",
+    "impact": [
+      "Quien está fuera del nivel previsto puede leer o invocar el recurso.",
+      "Funciones de administración o diagnóstico quedan en la superficie pública.",
+      "Rutas internas o configuración se devuelven al cliente."
+    ],
+    "recommendations": [
+      "Autorice cada endpoint sensible y sirva archivos internos solo mediante un manejador comprobado.",
+      "Deje las rutas de administración y diagnóstico fuera del sitio público, o exija un rol privilegiado.",
+      "Devuelva un error genérico y no exponga rutas físicas, cadenas de conexión ni URL internas."
+    ],
+    "cwe": "CWE-493 — Exposición de un recurso a la esfera incorrecta"
   }
 }
